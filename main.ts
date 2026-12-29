@@ -6,7 +6,8 @@
 // plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
 // score, lives and levels, game over and restart, flat colours and no sound. Build your own game
 // (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// in screenshots/ (the first by name is the cover; screenshots/ must hold only images, so any
+// base64 copies live in assets/screenshots/ and are decoded into the output) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -26,13 +27,18 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
-// Screenshots also ship as base64 text (*.jpg.b64) so the repo stays plain text;
-// decode any that are missing as images and drop the .b64 copies from the output.
-for (const name of readdirSync(join(out, 'screenshots'))) {
-  if (!name.endsWith('.b64')) continue;
-  const img = join(out, 'screenshots', name.slice(0, -4));
-  if (!existsSync(img)) writeFileSync(img, Buffer.from(readFileSync(join(out, 'screenshots', name), 'utf8'), 'base64'));
-  rmSync(join(out, 'screenshots', name));
+// Screenshots also ship as base64 text (*.jpg.b64) under assets/screenshots/ so the repo
+// stays plain text and screenshots/ itself holds only PNG/JPEG images (the screenshot_caps
+// check requires screenshots/ to contain nothing else). Decode each .b64 file into the
+// output screenshots/ (dropping the .b64 suffix), keeping any real image already copied
+// from screenshots/ above.
+const b64Dir = join(here, 'assets', 'screenshots');
+if (existsSync(b64Dir)) {
+  for (const name of readdirSync(b64Dir)) {
+    if (!name.endsWith('.b64')) continue;
+    const img = join(out, 'screenshots', name.slice(0, -4));
+    if (!existsSync(img)) writeFileSync(img, Buffer.from(readFileSync(join(b64Dir, name), 'utf8'), 'base64'));
+  }
 }
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
